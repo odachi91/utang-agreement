@@ -85,14 +85,14 @@
         <canvas id="photoCanvas" class="hidden"></canvas>
       </div>
 
-      <!-- Non-editable Terms / Notes (Shows ONLY the assigned rate) -->
+      <!-- Non-editable Terms / Notes (Shows ONLY the assigned rate and cycle) -->
       <div>
         <label class="block text-sm font-semibold mb-1 text-slate-700">Terms / Notes — Mga Kasabutan (Non-Editable)</label>
         <div class="bg-amber-50 border border-amber-300 rounded-lg p-3.5 text-xs text-slate-800 space-y-3 select-none">
           <div>
             <p class="font-semibold text-amber-900 mb-1">English Version:</p>
             <ul class="list-disc pl-4 space-y-1">
-              <li><strong><span class="rateDisplay">10</span>% interest</strong> every <strong>15 days</strong>.</li>
+              <li><strong><span class="rateDisplay">10</span>% interest</strong> every <strong><span class="periodEnDisplay">15 days</span></strong>.</li>
               <li>If payment is delayed past the due date, an additional <strong>1.5% late penalty</strong> will be added per day of delay.</li>
               <li>In case of default or non-payment, I agree that my <strong>name, photo/image, and loan/utang details may be posted on social media</strong>.</li>
             </ul>
@@ -101,7 +101,7 @@
           <div class="border-t border-amber-200 pt-2.5">
             <p class="font-semibold text-amber-900 mb-1">Bisaya / Cebuano Version:</p>
             <ul class="list-disc pl-4 space-y-1">
-              <li>Adunay <strong><span class="rateDisplay">10</span>% nga tubo (interest)</strong> matag <strong>15 ka adlaw</strong>.</li>
+              <li>Adunay <strong><span class="rateDisplay">10</span>% nga tubo (interest)</strong> matag <strong><span class="periodBisDisplay">15 ka adlaw</span></strong>.</li>
               <li>Kung malangan o ma-delay ang pagbayad lapas sa gitakda nga petsa (due date), adunay dugang nga <strong>1.5% nga multa (penalty)</strong> matag adlaw sa pagka-delay.</li>
               <li>Kung dili makabayad sa gikasabutan nga petsa, nisugot ko nga <strong>i-post sa social media ang akong pangalan, hulagway/litrato, ug detalye sa akong utang</strong>.</li>
             </ul>
@@ -113,8 +113,8 @@
         <label class="flex items-start gap-2 cursor-pointer">
           <input type="checkbox" id="agree" required class="mt-0.5 rounded text-blue-600">
           <span class="space-y-1.5 block">
-            <span class="block">I confirm that I have received the amount stated above and agree to the <strong><span class="rateDisplay">10</span>% interest every 15 days</strong>, the <strong>1.5% daily late penalty</strong> if delayed, and the posting of my <strong>name, image, and loan/utang details on social media</strong> in case of non-payment.</span>
-            <span class="block text-slate-600 italic border-t border-slate-200 pt-1.5">Nagpamatuod ko nga nadawat nako ang kantidad sa ibabaw ug nisugot ko sa <strong><span class="rateDisplay">10</span>% nga tubo matag 15 ka adlaw</strong>, sa <strong>1.5% nga multa matag adlaw kung ma-delay</strong>, ug sa <strong>pag-post sa akong pangalan, hulagway, ug detalye sa utang sa social media</strong> kung dili ko makabayad.</span>
+            <span class="block">I confirm that I have received the amount stated above and agree to the <strong><span class="rateDisplay">10</span>% interest every <span class="periodEnDisplay">15 days</span></strong>, the <strong>1.5% daily late penalty</strong> if delayed, and the posting of my <strong>name, image, and loan/utang details on social media</strong> in case of non-payment.</span>
+            <span class="block text-slate-600 italic border-t border-slate-200 pt-1.5">Nagpamatuod ko nga nadawat nako ang kantidad sa ibabaw ug nisugot ko sa <strong><span class="rateDisplay">10</span>% nga tubo matag <span class="periodBisDisplay">15 ka adlaw</span></strong>, sa <strong>1.5% nga multa matag adlaw kung ma-delay</strong>, ug sa <strong>pag-post sa akong pangalan, hulagway, ug detalye sa utang sa social media</strong> kung dili ko makabayad.</span>
           </span>
         </label>
       </div>
@@ -164,12 +164,31 @@
 
   <script>
     // PASTE YOUR GOOGLE APPS SCRIPT /exec URL BELOW
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyKiMAB-yvKfILsTeJmOsM4j3aQrej4c1UBHj4p43VSSQzl6MIjb4vbEPF8RxhxFSqgoA/exec';
+    const SCRIPT_URL = 'YOUR_APPS_SCRIPT_EXEC_URL_HERE';
 
-    // Silently set interest rate from URL (?rate=15), defaulting to 10%
+    // Silently configure plan from URL (?plan=15w for 15% weekly, ?rate=15 for 15% / 15 days, default 10% / 15 days)
     const urlParams = new URLSearchParams(window.location.search);
-    const assignedRate = (urlParams.get('rate') === '15') ? '15' : '10';
+    const planParam = urlParams.get('plan');
+    const rateParam = urlParams.get('rate');
+
+    let assignedRate = '10';
+    let assignedPlan = '10_15d';
+    let periodEn = '15 days';
+    let periodBis = '15 ka adlaw';
+
+    if (planParam === '15w') {
+      assignedRate = '15';
+      assignedPlan = '15w';
+      periodEn = '7 days (weekly)';
+      periodBis = '7 ka adlaw (matag semana)';
+    } else if (rateParam === '15') {
+      assignedRate = '15';
+      assignedPlan = '15_15d';
+    }
+
     document.querySelectorAll('.rateDisplay').forEach(el => el.textContent = assignedRate);
+    document.querySelectorAll('.periodEnDisplay').forEach(el => el.textContent = periodEn);
+    document.querySelectorAll('.periodBisDisplay').forEach(el => el.textContent = periodBis);
 
     // Signature Pad Setup
     const canvas = document.getElementById('signaturePad');
@@ -272,6 +291,7 @@
         dateBorrowed: document.getElementById('dateBorrowed').value,
         dueDate: document.getElementById('dueDate').value,
         interestRate: assignedRate,
+        plan: assignedPlan,
         photo: capturedPhotoData,
         signature: signaturePad.toDataURL('image/png')
       };
